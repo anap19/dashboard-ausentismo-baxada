@@ -227,3 +227,12 @@ datos/
 *.xlsx
 *.xls
 *.csv
+
+# Salidas del diagnóstico (porque pueden contener valores del Excel)
+resultados/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
