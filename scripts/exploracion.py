@@ -34,7 +34,7 @@ datos = pd.read_excel(ARCHIVO, dtype=str)   # dtype=str para convertir todo a te
 datos.columns = [normalizar_col(c) for c in datos.columns]
 
 # Fechas mal escritas
-fecha = pd.to_datetime(datos["fecha_(fecha)"], errors="coerce", format="ISO8601") # format="ISO8601" es para que el formato sea año-mes-día y errors="coerce" deja la fecha vacía en lo que no puede convertir
+fecha = pd.to_datetime(datos["fecha_(fecha)"], errors="coerce", dayfirst=True) # uso dayfirst=True porque las fechas están en formato dia/mes/año, errors="coerce" deja la fecha vacía en lo que no puede convertir
 fechas_mal = (fecha.isna() & datos["fecha_(fecha)"].notna()).sum() # guarda solo las fechas mal escritas, fecha.isna() es verdadero cuando el resultado de la conversión es vacío y datos["fecha_(fecha)"].notna() es verdadero cuando la celda original tenía algo escrito
 problemas.append(("fecha_(fecha)", "Fechas que no se pueden interpretar", fechas_mal))
 
