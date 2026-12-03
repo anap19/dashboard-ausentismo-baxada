@@ -53,4 +53,4 @@ La carpeta `datos/`, los archivos `.xlsx`, `.csv` y `.env`, y la carpeta
 
 ## Estado del proyecto
 
-Semana 3 (diseño del modelo dimensional)
+Semana 4 (desarrollo del script ETL)
