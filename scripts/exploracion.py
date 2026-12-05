@@ -8,6 +8,11 @@ import unicodedata # librería para el manejo de tildes
 from pathlib import Path
 import pandas as pd
 
+# pandas muestra las tablas completas
+pd.set_option("display.max_columns", None) #todas las columnas
+pd.set_option("display.width", 200) # 200 caracteres
+pd.set_option("display.max_rows", 200) # hasta 200 filas
+
 ARCHIVO = "datos/excel_practica.xlsx"
 
 # Funciones
