@@ -2,6 +2,8 @@ import hmac
 import os
 import pandas as pd
 from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL
 
 load_dotenv()
 CLAVE = os.getenv("CLAVE_PACIENTE")
@@ -79,4 +81,40 @@ hechos["es_sobreturno"] = hechos["st"] == "S"
 hechos = hechos[["id_fecha", "id_hora", "id_profesional", "id_prestacion", "id_financiador",
                  "id_estado", "id_tipo_turno", "id_paciente", "es_sobreturno"]]
 
-#por completar
+# Carga a PostgreSQL
+url = URL.create("postgresql+psycopg2", username=os.getenv("DB_USER"), password=os.getenv("DB_PASSWORD"),
+                 host=os.getenv("DB_HOST"), port=os.getenv("DB_PORT"), database=os.getenv("DB_NAME"))
+engine = create_engine(url)
+
+with engine.begin() as con: # la conexión funciona como una transacción, si da error se deshace todo
+    con.execute(text("TRUNCATE hechos_turnos, dim_fecha, dim_hora, dim_profesional, dim_prestacion, "
+                     "dim_financiador, dim_estado, dim_tipo_turno, dim_paciente RESTART IDENTITY")) # se vacía todo porque si se ejecuta más de una vez (porque se actualizó el excel por ej.) los turnos se duplicarían
+    dim_fecha.to_sql("dim_fecha", con, if_exists="append", index=False) # index=False elimina la columna del índice de pandas
+    dim_hora.to_sql("dim_hora", con, if_exists="append", index=False)
+    dim_profesional.to_sql("dim_profesional", con, if_exists="append", index=False)
+    dim_prestacion.to_sql("dim_prestacion", con, if_exists="append", index=False)
+    dim_financiador.to_sql("dim_financiador", con, if_exists="append", index=False)
+    dim_estado.to_sql("dim_estado", con, if_exists="append", index=False)
+    dim_tipo_turno.to_sql("dim_tipo_turno", con, if_exists="append", index=False)
+    dim_paciente.to_sql("dim_paciente", con, if_exists="append", index=False)
+    hechos.to_sql("hechos_turnos", con, if_exists="append", index=False, method="multi", chunksize=5000) # method="multi" agrega varias filas por cada insert en vez de una por una y chunksize=5000 limita la cantidad a 5000 filas
+print("\nCarga terminada")
+
+# Validación (para comparar los valores con los del excel)
+with engine.connect() as con:
+    total = con.execute(text("SELECT COUNT(*) FROM hechos_turnos")).scalar()
+    sin_pac = con.execute(text("SELECT COUNT(*) FROM hechos_turnos WHERE id_paciente = 0")).scalar()
+    por_estado = pd.read_sql(text("SELECT e.estado, COUNT(*) AS turnos FROM hechos_turnos h "
+                                  "JOIN dim_estado e ON e.id_estado = h.id_estado GROUP BY e.estado"), con)
+    tasa_base = con.execute(text("SELECT 100.0 * COUNT(*) FILTER (WHERE e.es_ausentismo) / "
+                                 "NULLIF(COUNT(*) FILTER (WHERE e.cuenta_en_tasa), 0) " #NULLIF convierte 0 en NULL para que las divisiones por cero devuelvan vacío y no error
+                                 "FROM hechos_turnos h JOIN dim_estado e ON e.id_estado = h.id_estado")).scalar()
+
+tasa_csv = 100 * datos["estado"].isin(["Ausente"]).sum() / datos["estado"].isin(["Ausente", "Atendido"]).sum()
+controles = [("Total de turnos", len(datos), total),
+             ("Turnos sin paciente", int(datos["hc"].isna().sum()), sin_pac),
+             ("Turnos por estado", datos["estado"].value_counts().to_dict(), dict(zip(por_estado["estado"], por_estado["turnos"]))),
+             ("Tasa de ausentismo (%)", round(float(tasa_csv), 1), round(float(tasa_base), 1))]
+print("\nValidación:")
+for nombre, esperado, obtenido in controles:
+    print("  OK   " if esperado == obtenido else "  ERROR", nombre, "| esperado:", esperado, "| en la base:", obtenido)
