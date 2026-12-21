@@ -7,7 +7,7 @@ estrella) en PostgreSQL y un dashboard interactivo en Power BI.
 
 ## Tecnologías
 
-- Python 3.14.3 (pandas 3.1.0) para el ETL
+- Python 3.15.3 (pandas 3.1.0) para el ETL
 - PostgreSQL 18.6 como base de datos
 - Power BI Desktop para el dashboard
 - Git y GitHub para el control de versiones
@@ -50,7 +50,3 @@ Los datos provienen del sistema del Hospital De la Baxada y están
 sujetos al convenio firmado, por eso no se incluyen en el repositorio.
 La carpeta `datos/`, los archivos `.xlsx`, `.csv` y `.env`, y la carpeta
 `resultados/` están excluidos mediante `.gitignore`.
-
-## Estado del proyecto
-
-Semana 4 (desarrollo del script ETL)
